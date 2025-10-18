@@ -1,0 +1,48 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper function to check if user is workspace member
+    function isWorkspaceMember(workspaceId) {
+      return request.auth != null && 
+        firestore.get(/databases/(default)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data != null;
+    }
+    
+    // Helper function to check if user is workspace owner
+    function isWorkspaceOwner(workspaceId) {
+      let workspace = firestore.get(/databases/(default)/documents/workspaces/$(workspaceId)).data;
+      return request.auth != null && workspace.ownerId == request.auth.uid;
+    }
+    
+    // Workspace files
+    match /workspaces/{workspaceId}/files/{fileId} {
+      // Allow read if user is workspace member
+      allow read: if isWorkspaceMember(workspaceId);
+      
+      // Allow write (upload) if user is workspace member and file size <= 5MB
+      allow write: if isWorkspaceMember(workspaceId) && 
+                      request.resource.size <= 5 * 1024 * 1024;
+      
+      // Allow delete if user uploaded the file or is workspace owner
+      allow delete: if isWorkspaceMember(workspaceId) && (
+        resource.metadata.uploadedBy == request.auth.uid ||
+        isWorkspaceOwner(workspaceId)
+      );
+    }
+    
+    // Workspace thumbnails
+    match /workspaces/{workspaceId}/thumbnails/{fileId} {
+      // Allow read if user is workspace member
+      allow read: if isWorkspaceMember(workspaceId);
+      
+      // Allow write if user is workspace member
+      allow write: if isWorkspaceMember(workspaceId);
+      
+      // Allow delete if user uploaded the file or is workspace owner
+      allow delete: if isWorkspaceMember(workspaceId) && (
+        resource.metadata.uploadedBy == request.auth.uid ||
+        isWorkspaceOwner(workspaceId)
+      );
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { initializeApp, getApps, getApp } from "firebase/app"
-import { getFirestore } from "firebase/firestore"
+import { getDatabase } from "firebase/database"
+import { getStorage } from "firebase/storage"
 import { getAuth } from "firebase/auth"
 import { getAnalytics } from "firebase/analytics"
 
@@ -26,9 +27,14 @@ export function getFirebaseAuth() {
   return getAuth(app)
 }
 
-export function getFirebaseDb() {
+export function getFirebaseDatabase() {
   const app = getFirebaseApp()
-  return getFirestore(app)
+  return getDatabase(app)
+}
+
+export function getFirebaseStorage() {
+  const app = getFirebaseApp()
+  return getStorage(app)
 }
 
 export function getFirebaseAnalytics() {
@@ -44,7 +50,8 @@ export function initializeFirebase() {
   return {
     app,
     auth: getFirebaseAuth(),
-    db: getFirebaseDb(),
+    database: getFirebaseDatabase(),
+    storage: getFirebaseStorage(),
     analytics: typeof window !== 'undefined' ? getAnalytics(app) : null,
   }
 }
