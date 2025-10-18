@@ -1,0 +1,59 @@
+{
+  "rules": {
+    "users": {
+      "$userId": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid == $userId"
+      }
+    },
+    
+    "workspaces": {
+      "$workspaceId": {
+        ".read": "auth != null && root.child('workspaces').child($workspaceId).child('members').child(auth.uid).exists()",
+        
+        "metadata": {
+          ".write": "auth != null && (
+            !data.exists() && auth.uid == newData.child('ownerId').val() ||
+            data.exists() && auth.uid == data.child('ownerId').val()
+          )"
+        },
+        
+        "members": {
+          "$memberId": {
+            ".write": "auth != null && (
+              !data.exists() && root.child('workspaces').child($workspaceId).child('metadata').child('ownerId').val() == auth.uid ||
+              data.exists() && root.child('workspaces').child($workspaceId).child('metadata').child('ownerId').val() == auth.uid
+            )"
+          }
+        },
+        
+        "tasks": {
+          "$taskId": {
+            ".write": "auth != null && root.child('workspaces').child($workspaceId).child('members').child(auth.uid).exists() && (
+              !data.exists() ||
+              data.child('createdBy').val() == auth.uid ||
+              root.child('workspaces').child($workspaceId).child('metadata').child('ownerId').val() == auth.uid
+            )"
+          }
+        },
+        
+        "files": {
+          "$fileId": {
+            ".write": "auth != null && root.child('workspaces').child($workspaceId).child('members').child(auth.uid).exists() && (
+              !data.exists() ||
+              data.child('uploadedBy').val() == auth.uid ||
+              root.child('workspaces').child($workspaceId).child('metadata').child('ownerId').val() == auth.uid
+            )"
+          }
+        }
+      }
+    },
+    
+    "notifications": {
+      "$userId": {
+        ".read": "auth != null && auth.uid == $userId",
+        ".write": "auth != null && auth.uid == $userId"
+      }
+    }
+  }
+}
